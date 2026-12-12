@@ -9,6 +9,9 @@ on:
 jobs:
   build-and-scan:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
 
     steps:
     - name: Kód letöltése
@@ -59,7 +62,8 @@ jobs:
         name: syft-sbom
         path: syft-sbom.json
 
-    - name: Grype biztonsági ellenörzés és riport generálás
+    - name: Grype biztonsági ellenőrzés és riport generálás
+      if: always()
       run: |
         docker run --rm -v "${{ github.workspace }}:/work" anchore/grype:latest \
           sbom:/work/syft-sbom.json \
@@ -67,7 +71,7 @@ jobs:
           --fail-on high \
           -o table \
           -o cyclonedx-json=/work/grype-vuln.json
-    - name: Grype riport feltöltése arifact-ként
+    - name: Grype riport feltöltése artifact-ként
       if: always()
       uses: actions/upload-artifact@v7
       with:
