@@ -1,4 +1,4 @@
-name: Trivy Pipeline ellenőrzés
+name: Trivy, Syft-Grype Pipeline ellenőrzés
 
 on:
   push:
@@ -44,16 +44,6 @@ jobs:
         name: trivy-sbom
         path: trivy-sbom.json
 
-    - name: Grype biztonsági ellenörzés
-      if: always()
-      uses: anchore/scan-action@v7
-      with:
-        image: "cv2-demo:latest"
-        fail-build: true
-        output-format: table
-        only-fixed: true
-        severity-cutoff: high
-        
     - name: SBOM generálás Syft segítségével
       if: always()
       uses: anchore/sbom-action@v0
@@ -61,7 +51,7 @@ jobs:
           image: cv2-demo:latest
           format: cyclonedx-json
           output-file: syft-sbom.json
-    
+
     - name: Syft sbom feltöltése artifact-ként 
       uses: actions/upload-artifact@v7
       if: always()
@@ -69,6 +59,21 @@ jobs:
         name: syft-sbom
         path: syft-sbom.json
 
+    - name: Grype biztonsági ellenörzés és riport generálás
+      run: |
+        docker run --rm -v "${{ github.workspace }}:/work" anchore/grype:latest \
+          sbom:/work/syft-sbom.json \
+          --only-fixed \
+          --fail-on high \
+          -o table \
+          -o cyclonedx-json=/work/grype-vuln.json
+    - name: Grype riport feltöltése arifact-ként
+      if: always()
+      uses: actions/upload-artifact@v7
+      with:
+        name: grype-vuln
+        path: grype-vuln.json
+        
           
     - name: Bejelentkezés a GitHub Container Registry-be (GHCR)
       uses: docker/login-action@v3
