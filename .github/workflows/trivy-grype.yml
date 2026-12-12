@@ -27,12 +27,14 @@ jobs:
         scanners: 'vuln,misconfig'
         severity: 'CRITICAL,HIGH'
       
-    - name: SBOM generálás Trivy segítségével
+    - name: SBOM és sebezhetőségi riport generálás Trivy segítségével
       if: always()
       uses: aquasecurity/trivy-action@master
       with:
           image-ref: 'cv2-demo:latest'
+          scanners: 'vuln'
           format: 'cyclonedx'
+          ignore-unfixed: true
           output: 'trivy-sbom.json'
     
     - name: Trivy sbom feltöltése artifact-ként 
